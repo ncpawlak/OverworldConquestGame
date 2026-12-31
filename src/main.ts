@@ -6,6 +6,7 @@ import { EnemyManager } from './enemies';
 import { buildLevel } from './level';
 import { GateManager } from './gates';
 import { WallManager } from './walls';
+import { BossManager } from './boss';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -43,9 +44,10 @@ const squad = new Squad(scene, pool);
 const enemies = new EnemyManager(scene);
 const gates = new GateManager(scene);
 const walls = new WallManager(scene);
+const boss = new BossManager(scene);
 
 // Run state.
-type State = 'playing' | 'over' | 'cleared';
+type State = 'playing' | 'over' | 'won';
 let state: State = 'playing';
 let levelTime = 0;
 let spawnIdx = 0;
@@ -77,6 +79,8 @@ function resetRun() {
   enemies.clear();
   gates.clear();
   walls.clear();
+  boss.clear();
+  boss.defeated = false;
   for (const p of pool.all) pool.kill(p);
   squad.remove(squad.count);
   squad.add('rifleman', CONFIG.squad.startUnits);
@@ -163,18 +167,20 @@ function frame() {
       const ev = level[spawnIdx];
       if (ev.kind === 'enemy') enemies.spawn(ev.type, ev.x);
       else if (ev.kind === 'gates') gates.spawnRow(ev.gates);
-      else walls.spawn(ev.x, ev.width, ev.hp);
+      else if (ev.kind === 'wall') walls.spawn(ev.x, ev.width, ev.hp);
+      else boss.spawn(ev.hp);
       spawnIdx++;
     }
     gates.update(dt, pool, squad);
     xp += walls.update(dt, pool, squad);
+    xp += boss.update(dt, pool, squad, enemies);
     xp += enemies.update(dt, pool, squad);
     if (squad.count === 0) {
       state = 'over';
       showOverlay('Squad lost', `XP earned: ${xp}`);
-    } else if (spawnIdx >= level.length && enemies.list.length === 0 && gates.rows.length === 0 && walls.list.length === 0) {
-      state = 'cleared';
-      showOverlay('Wave cleared', `XP earned: ${xp} (boss comes in a later milestone)`);
+    } else if (boss.defeated) {
+      state = 'won';
+      showOverlay('Victory!', `XP earned: ${xp}`);
     }
   }
   hud.textContent = `units ${squad.count}   XP ${xp}   enemies ${enemies.list.length}`;
@@ -186,7 +192,7 @@ frame();
 // Exposed for debugging in the browser pane.
 resetRun();
 (window as any).__game = {
-  squad, pool, enemies, gates, walls, resetRun,
+  squad, pool, enemies, gates, walls, boss, resetRun,
   get state() { return state; },
   get xp() { return xp; },
   get targetX() { return targetX; },

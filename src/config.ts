@@ -68,6 +68,19 @@ export const CONFIG = {
     color: 0x8d6e63,
     xpPerHp: 0.1, // XP for breaking a wall = hp * xpPerHp (rounded)
   },
+  boss: {
+    hp: 900,
+    xp: 50,
+    color: 0x8e1b1b,
+    width: 3.6, height: 2.2, depth: 2,
+    spawnZ: -45, stopZ: -17, approachSpeed: 4,
+    // Slam: a red strip is shown for telegraphTime, then every unit inside it dies.
+    idleTime: 1.6, telegraphTime: 1.3,
+    slamWidth: 2.4,
+    flankX: 2.7, flankWidth: 2.2, // second pattern: two side strips, centre is safe
+    // Minions pour out of the boss on a timer.
+    minionInterval: 4.5, minionCount: 3,
+  },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;
 

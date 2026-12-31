@@ -12,6 +12,7 @@ export interface GateDef {
 export type LevelEvent = { t: number } & (
   | { kind: 'enemy'; type: EnemyType; x: number }
   | { kind: 'gates'; gates: GateDef[] } // gates share the lane left to right
+  | { kind: 'boss'; hp: number } // ends the level when defeated
   | { kind: 'wall'; x: number; width: number; hp: number } // x = lane centre
 );
 
@@ -53,5 +54,6 @@ export function buildLevel(): LevelEvent[] {
   events.push({ t: 8, kind: 'wall', x: 1.5, width: 3.5, hp: 40 });
   events.push({ t: 21, kind: 'wall', x: 0, width: CONFIG.lane.width, hp: 120 });
   events.push({ t: 33, kind: 'wall', x: -1.5, width: 5, hp: 150 });
+  events.push({ t: 58, kind: 'boss', hp: CONFIG.boss.hp });
   return events.sort((a, b) => a.t - b.t);
 }

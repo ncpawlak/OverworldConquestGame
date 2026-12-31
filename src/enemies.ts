@@ -28,11 +28,11 @@ export class EnemyManager {
 
   constructor(private scene: THREE.Scene) {}
 
-  spawn(type: EnemyType, x: number) {
+  spawn(type: EnemyType, x: number, z: number = CONFIG.level.spawnZ) {
     const d = CONFIG.enemies[type];
     const mat = new THREE.MeshStandardMaterial({ color: d.color, emissive: 0x000000 });
     const mesh = new THREE.Mesh(geometryFor(type), mat);
-    mesh.position.set(x, d.height / 2, CONFIG.level.spawnZ);
+    mesh.position.set(x, d.height / 2, z);
     this.scene.add(mesh);
     this.list.push({ id: this.nextId++, type, mesh, hp: d.hp, flash: 0 });
   }
