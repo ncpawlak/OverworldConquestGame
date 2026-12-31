@@ -4,6 +4,7 @@ import { ProjectilePool } from './projectiles';
 import { Squad } from './squad';
 import { EnemyManager } from './enemies';
 import { buildLevel } from './level';
+import { GateManager } from './gates';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -39,6 +40,7 @@ for (const side of [-1, 1]) {
 const pool = new ProjectilePool(scene);
 const squad = new Squad(scene, pool);
 const enemies = new EnemyManager(scene);
+const gates = new GateManager(scene);
 
 // Run state.
 type State = 'playing' | 'over' | 'cleared';
@@ -71,6 +73,7 @@ function showOverlay(title: string, body: string) {
 
 function resetRun() {
   enemies.clear();
+  gates.clear();
   for (const p of pool.all) pool.kill(p);
   squad.remove(squad.count);
   squad.add('rifleman', CONFIG.squad.startUnits);
@@ -154,14 +157,17 @@ function frame() {
   if (state === 'playing') {
     levelTime += dt;
     while (spawnIdx < level.length && level[spawnIdx].t <= levelTime) {
-      enemies.spawn(level[spawnIdx].type, level[spawnIdx].x);
+      const ev = level[spawnIdx];
+      if (ev.kind === 'enemy') enemies.spawn(ev.type, ev.x);
+      else gates.spawnRow(ev.gates);
       spawnIdx++;
     }
+    gates.update(dt, pool, squad);
     xp += enemies.update(dt, pool, squad);
     if (squad.count === 0) {
       state = 'over';
       showOverlay('Squad lost', `XP earned: ${xp}`);
-    } else if (spawnIdx >= level.length && enemies.list.length === 0) {
+    } else if (spawnIdx >= level.length && enemies.list.length === 0 && gates.rows.length === 0) {
       state = 'cleared';
       showOverlay('Wave cleared', `XP earned: ${xp} (boss comes in a later milestone)`);
     }
@@ -175,7 +181,7 @@ frame();
 // Exposed for debugging in the browser pane.
 resetRun();
 (window as any).__game = {
-  squad, pool, enemies, resetRun,
+  squad, pool, enemies, gates, resetRun,
   get state() { return state; },
   get xp() { return xp; },
   get targetX() { return targetX; },

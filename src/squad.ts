@@ -46,6 +46,14 @@ export class Squad {
     this.layout();
   }
 
+  // Grow the squad to round(count * factor), cloning existing unit types in turn.
+  multiply(factor: number) {
+    const snapshot = this.units.map((u) => u.type);
+    if (snapshot.length === 0) return;
+    const target = Math.min(CONFIG.squad.maxUnits, Math.round(snapshot.length * factor));
+    for (let i = 0; this.units.length < target; i++) this.add(snapshot[i % snapshot.length], 1);
+  }
+
   // Remove the n units closest to a contact point (front rows first).
   removeFront(n: number, contactX: number) {
     for (let k = 0; k < n && this.units.length > 0; k++) {

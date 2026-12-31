@@ -17,6 +17,7 @@ export const CONFIG = {
   },
   units: {
     rifleman: {
+      label: "RIFLE",
       color: 0x4fc3f7,
       fireRate: 6, // shots per second
       damage: 1,
@@ -36,6 +37,17 @@ export const CONFIG = {
   // so the turn is late and sharpens near the squad. Max sideways shift over the
   // approach is factor * range / 3 (about 6.5 lane units here, enough to cross the lane).
   steer: { range: 14, factor: 1.4 },
+  gates: {
+    speed: 3, // scroll speed toward the squad (units/s)
+    height: 2.2,
+    depth: 0.5,
+    // Shooting a shootable gate raises its value: +step every hitsPerStep bullet hits.
+    shoot: {
+      add: { hitsPerStep: 24, step: 1 },
+      mul: { hitsPerStep: 60, step: 0.5 },
+    },
+    maxValue: 99,
+  },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;
 

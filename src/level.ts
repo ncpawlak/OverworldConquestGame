@@ -1,10 +1,18 @@
-import { CONFIG, EnemyType } from './config';
+import { CONFIG, EnemyType, UnitType } from './config';
 
-export interface SpawnEvent {
-  t: number; // seconds since level start
-  type: EnemyType;
-  x: number; // lane x position
+// One gate in a row. add: +value units of unitType (negative removes units).
+// mul: multiplies the current squad size by value.
+export interface GateDef {
+  op: 'add' | 'mul';
+  value: number;
+  unitType?: UnitType; // add only; defaults to rifleman
+  shootable?: boolean; // bullets raise the value
 }
+
+export type LevelEvent = { t: number } & (
+  | { kind: 'enemy'; type: EnemyType; x: number }
+  | { kind: 'gates'; gates: GateDef[] } // gates share the lane left to right
+);
 
 // Small seeded PRNG so the level is identical every run.
 function mulberry32(seed: number) {
@@ -16,23 +24,29 @@ function mulberry32(seed: number) {
   };
 }
 
-// Placeholder timeline (replaced by hand-designed rows once gates exist).
-export function buildLevel(): SpawnEvent[] {
+// Placeholder timeline: random enemies plus hand-placed gate rows.
+export function buildLevel(): LevelEvent[] {
   const rnd = mulberry32(1234);
   const half = CONFIG.lane.width / 2 - 0.8;
-  const events: SpawnEvent[] = [];
+  const events: LevelEvent[] = [];
   const x = () => (rnd() * 2 - 1) * half;
   for (let t = 2; t < 55; t += 1.8) {
     const roll = rnd();
     if (roll < 0.5) {
       const n = 1 + Math.floor(rnd() * 3);
-      for (let i = 0; i < n; i++) events.push({ t: t + i * 0.15, type: 'grunt', x: x() });
+      for (let i = 0; i < n; i++) events.push({ t: t + i * 0.15, kind: 'enemy', type: 'grunt', x: x() });
     } else if (roll < 0.8) {
       const n = 2 + Math.floor(rnd() * 3);
-      for (let i = 0; i < n; i++) events.push({ t: t + i * 0.25, type: 'runner', x: x() });
+      for (let i = 0; i < n; i++) events.push({ t: t + i * 0.25, kind: 'enemy', type: 'runner', x: x() });
     } else {
-      events.push({ t, type: 'tank', x: x() });
+      events.push({ t, kind: 'enemy', type: 'tank', x: x() });
     }
   }
+
+  // Gate rows (spawn at the far end; they take ~17s to reach the squad).
+  events.push({ t: 1, kind: 'gates', gates: [{ op: 'add', value: 6 }, { op: 'add', value: 2, shootable: true }] });
+  events.push({ t: 14, kind: 'gates', gates: [{ op: 'mul', value: 2 }, { op: 'add', value: 6, shootable: true }] });
+  events.push({ t: 26, kind: 'gates', gates: [{ op: 'add', value: -4, shootable: true }, { op: 'add', value: 3, unitType: 'rifleman' }] });
+  events.push({ t: 38, kind: 'gates', gates: [{ op: 'mul', value: 1.5, shootable: true }] });
   return events.sort((a, b) => a.t - b.t);
 }
