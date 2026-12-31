@@ -95,7 +95,7 @@ export class EnemyManager {
           squad.origin.x + squad.slotHalf,
         );
         const dx = aimX - e.mesh.position.x;
-        const maxStep = CONFIG.steer.factor * d.speed * closeness * dt;
+        const maxStep = CONFIG.steer.factor * d.speed * closeness * closeness * dt;
         e.mesh.position.x += Math.sign(dx) * Math.min(Math.abs(dx), maxStep);
       }
 

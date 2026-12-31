@@ -32,8 +32,10 @@ export const CONFIG = {
   },
   level: { spawnZ: -50, despawnZ: 12 },
   // Enemies drift toward the squad's front as they close in.
-  // Sideways speed = factor * forward speed * closeness (0 at range, 1 at the squad).
-  steer: { range: 25, factor: 0.7 },
+  // Sideways speed = factor * forward speed * closeness^2 (0 at range, 1 at the squad),
+  // so the turn is late and sharpens near the squad. Max sideways shift over the
+  // approach is factor * range / 3 (about 6.5 lane units here, enough to cross the lane).
+  steer: { range: 14, factor: 1.4 },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;
 
