@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CONFIG, UnitType } from './config';
 import { ProjectilePool } from './projectiles';
 
-interface Unit {
+export interface Unit {
   type: UnitType;
   mesh: THREE.Mesh;
   cooldown: number;
@@ -39,6 +39,21 @@ export class Squad {
   remove(n = 1) {
     for (let i = 0; i < n && this.units.length > 0; i++) {
       const u = this.units.pop()!;
+      this.scene.remove(u.mesh);
+      (u.mesh.material as THREE.Material).dispose();
+    }
+    this.layout();
+  }
+
+  // Remove the n units closest to a contact point (front rows first).
+  removeFront(n: number, contactX: number) {
+    for (let k = 0; k < n && this.units.length > 0; k++) {
+      let best = 0, bestScore = Infinity;
+      this.units.forEach((u, i) => {
+        const score = u.slot.y * 4 + Math.abs(u.mesh.position.x - contactX);
+        if (score < bestScore) { bestScore = score; best = i; }
+      });
+      const [u] = this.units.splice(best, 1);
       this.scene.remove(u.mesh);
       (u.mesh.material as THREE.Material).dispose();
     }

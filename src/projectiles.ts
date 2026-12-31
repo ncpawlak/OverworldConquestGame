@@ -10,6 +10,7 @@ export interface Projectile {
   pierce: number; // how many enemies it can still pass through
   travelled: number;
   range: number;
+  hit: number[]; // enemy ids already hit, so a piercing shot never double-hits
 }
 
 // Fixed-size pool: no allocations while the game runs.
@@ -24,7 +25,7 @@ export class ProjectilePool {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.visible = false;
       scene.add(mesh);
-      this.all.push({ mesh, active: false, vx: 0, vz: 0, damage: 0, pierce: 1, travelled: 0, range: 0 });
+      this.all.push({ mesh, active: false, vx: 0, vz: 0, damage: 0, pierce: 1, travelled: 0, range: 0, hit: [] });
     }
   }
 
@@ -40,6 +41,7 @@ export class ProjectilePool {
     p.vx = vx; p.vz = vz;
     p.damage = damage; p.pierce = pierce;
     p.travelled = 0; p.range = range;
+    p.hit.length = 0;
     p.mesh.position.set(x, y, z);
     p.mesh.visible = true;
   }

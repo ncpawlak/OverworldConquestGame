@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import { CONFIG, EnemyType } from './config';
+import { ProjectilePool } from './projectiles';
+import { Squad } from './squad';
+
+export interface Enemy {
+  id: number;
+  type: EnemyType;
+  mesh: THREE.Mesh;
+  hp: number;
+  flash: number;
+}
+
+const geoCache = new Map<EnemyType, THREE.BufferGeometry>();
+function geometryFor(type: EnemyType) {
+  let g = geoCache.get(type);
+  if (!g) {
+    const d = CONFIG.enemies[type];
+    g = new THREE.BoxGeometry(d.radius * 2, d.height, d.radius * 2);
+    geoCache.set(type, g);
+  }
+  return g;
+}
+
+export class EnemyManager {
+  readonly list: Enemy[] = [];
+  private nextId = 1;
+
+  constructor(private scene: THREE.Scene) {}
+
+  spawn(type: EnemyType, x: number) {
+    const d = CONFIG.enemies[type];
+    const mat = new THREE.MeshStandardMaterial({ color: d.color, emissive: 0x000000 });
+    const mesh = new THREE.Mesh(geometryFor(type), mat);
+    mesh.position.set(x, d.height / 2, CONFIG.level.spawnZ);
+    this.scene.add(mesh);
+    this.list.push({ id: this.nextId++, type, mesh, hp: d.hp, flash: 0 });
+  }
+
+  private despawn(i: number) {
+    const e = this.list[i];
+    this.scene.remove(e.mesh);
+    (e.mesh.material as THREE.Material).dispose();
+    this.list.splice(i, 1);
+  }
+
+  clear() {
+    while (this.list.length) this.despawn(this.list.length - 1);
+  }
+
+  // Advances enemies, resolves bullet hits and squad contact.
+  // Returns XP earned this frame.
+  update(dt: number, pool: ProjectilePool, squad: Squad): number {
+    let xp = 0;
+
+    // Bullets vs enemies.
+    for (const p of pool.all) {
+      if (!p.active) continue;
+      const px = p.mesh.position.x, pz = p.mesh.position.z;
+      for (const e of this.list) {
+        if (e.hp <= 0 || p.hit.includes(e.id)) continue;
+        const r = CONFIG.enemies[e.type].radius + CONFIG.projectiles.radius;
+        const dx = e.mesh.position.x - px, dz = e.mesh.position.z - pz;
+        if (dx * dx + dz * dz > r * r) continue;
+        e.hp -= p.damage;
+        e.flash = 0.08;
+        p.hit.push(e.id);
+        p.pierce -= 1;
+        if (p.pierce <= 0) { pool.kill(p); break; }
+      }
+    }
+
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const e = this.list[i];
+      const d = CONFIG.enemies[e.type];
+
+      if (e.hp <= 0) {
+        xp += d.xp;
+        this.despawn(i);
+        continue;
+      }
+
+      e.mesh.position.z += d.speed * dt;
+
+      // Hit flash.
+      if (e.flash > 0) {
+        e.flash -= dt;
+        (e.mesh.material as THREE.MeshStandardMaterial).emissive.setHex(e.flash > 0 ? 0x888888 : 0x000000);
+      }
+
+      // Contact with a squad unit: it dies, the enemy is spent.
+      const reach = d.radius + CONFIG.squad.unitRadius;
+      let contacted = false;
+      for (const u of squad.units) {
+        const dx = u.mesh.position.x - e.mesh.position.x;
+        const dz = u.mesh.position.z - e.mesh.position.z;
+        if (dx * dx + dz * dz < reach * reach) { contacted = true; break; }
+      }
+      if (contacted) {
+        squad.removeFront(d.contactKills, e.mesh.position.x);
+        this.despawn(i);
+        continue;
+      }
+
+      if (e.mesh.position.z > CONFIG.level.despawnZ) this.despawn(i);
+    }
+    return xp;
+  }
+}

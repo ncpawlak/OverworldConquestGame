@@ -10,6 +10,7 @@ export const CONFIG = {
     startUnits: 3,
     maxPerRow: 7,
     slotEase: 10,
+    unitRadius: 0.3,
   },
   units: {
     rifleman: {
@@ -21,7 +22,14 @@ export const CONFIG = {
       pierce: 1,
     },
   },
+  enemies: {
+    grunt: { color: 0xe05252, hp: 3, speed: 3.0, radius: 0.4, height: 0.8, xp: 1, contactKills: 1 },
+    runner: { color: 0xf2a33a, hp: 1, speed: 5.5, radius: 0.3, height: 0.6, xp: 1, contactKills: 1 },
+    tank: { color: 0x8e44ad, hp: 14, speed: 1.8, radius: 0.65, height: 1.2, xp: 5, contactKills: 2 },
+  },
+  level: { spawnZ: -50, despawnZ: 12 },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;
 
 export type UnitType = keyof typeof CONFIG.units;
+export type EnemyType = keyof typeof CONFIG.enemies;

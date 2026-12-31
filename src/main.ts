@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { CONFIG } from './config';
 import { ProjectilePool } from './projectiles';
 import { Squad } from './squad';
+import { EnemyManager } from './enemies';
+import { buildLevel } from './level';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -36,7 +38,52 @@ for (const side of [-1, 1]) {
 
 const pool = new ProjectilePool(scene);
 const squad = new Squad(scene, pool);
-squad.add('rifleman', CONFIG.squad.startUnits);
+const enemies = new EnemyManager(scene);
+
+// Run state.
+type State = 'playing' | 'over' | 'cleared';
+let state: State = 'playing';
+let levelTime = 0;
+let spawnIdx = 0;
+let xp = 0;
+let level = buildLevel();
+let targetX = 0;
+
+// Overlay shown on game over / level clear.
+const overlay = document.createElement('div');
+overlay.style.cssText =
+  'position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,0.6);color:#fff;font:20px system-ui,sans-serif;text-align:center';
+const overlayTitle = document.createElement('div');
+overlayTitle.style.cssText = 'font-size:36px;font-weight:700';
+const overlayBody = document.createElement('div');
+const overlayBtn = document.createElement('button');
+overlayBtn.textContent = 'Restart';
+overlayBtn.style.cssText =
+  'font-size:20px;padding:12px 28px;border:0;border-radius:10px;background:#4fc3f7;color:#012;font-weight:700';
+overlay.append(overlayTitle, overlayBody, overlayBtn);
+document.body.appendChild(overlay);
+
+function showOverlay(title: string, body: string) {
+  overlayTitle.textContent = title;
+  overlayBody.textContent = body;
+  overlay.style.display = 'flex';
+}
+
+function resetRun() {
+  enemies.clear();
+  for (const p of pool.all) pool.kill(p);
+  squad.remove(squad.count);
+  squad.add('rifleman', CONFIG.squad.startUnits);
+  squad.origin.x = 0;
+  targetX = 0;
+  level = buildLevel();
+  spawnIdx = 0;
+  levelTime = 0;
+  xp = 0;
+  state = 'playing';
+  overlay.style.display = 'none';
+}
+overlayBtn.addEventListener('click', resetRun);
 
 // Tiny HUD for debugging.
 const hud = document.createElement('div');
@@ -60,7 +107,6 @@ resize();
 // Drag-to-move: finger delta maps to world delta at the squad's depth.
 // The allowed range shrinks as the blob grows so it stays inside the lane.
 const maxXNow = () => Math.max(0, laneW / 2 - CONFIG.squad.edgePadding - squad.halfWidth);
-let targetX = 0;
 let dragging = false;
 let lastPX = 0;
 
@@ -104,11 +150,33 @@ function frame() {
   squad.origin.x += (targetX - squad.origin.x) * Math.min(1, CONFIG.squad.followSpeed * dt);
   squad.update(dt);
   pool.update(dt);
-  hud.textContent = `units ${squad.count}  bullets ${pool.activeCount}`;
+
+  if (state === 'playing') {
+    levelTime += dt;
+    while (spawnIdx < level.length && level[spawnIdx].t <= levelTime) {
+      enemies.spawn(level[spawnIdx].type, level[spawnIdx].x);
+      spawnIdx++;
+    }
+    xp += enemies.update(dt, pool, squad);
+    if (squad.count === 0) {
+      state = 'over';
+      showOverlay('Squad lost', `XP earned: ${xp}`);
+    } else if (spawnIdx >= level.length && enemies.list.length === 0) {
+      state = 'cleared';
+      showOverlay('Wave cleared', `XP earned: ${xp} (boss comes in a later milestone)`);
+    }
+  }
+  hud.textContent = `units ${squad.count}   XP ${xp}   enemies ${enemies.list.length}`;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 frame();
 
 // Exposed for debugging in the browser pane.
-(window as any).__game = { squad, pool, get targetX() { return targetX; } };
+resetRun();
+(window as any).__game = {
+  squad, pool, enemies, resetRun,
+  get state() { return state; },
+  get xp() { return xp; },
+  get targetX() { return targetX; },
+};
