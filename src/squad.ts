@@ -46,6 +46,17 @@ export class Squad {
     this.layout();
   }
 
+  // Remove every unit matching the predicate (e.g. crushed by a wall).
+  removeWhere(pred: (u: Unit) => boolean) {
+    for (let i = this.units.length - 1; i >= 0; i--) {
+      if (!pred(this.units[i])) continue;
+      const [u] = this.units.splice(i, 1);
+      this.scene.remove(u.mesh);
+      (u.mesh.material as THREE.Material).dispose();
+    }
+    this.layout();
+  }
+
   // Grow the squad to round(count * factor), cloning existing unit types in turn.
   multiply(factor: number) {
     const snapshot = this.units.map((u) => u.type);

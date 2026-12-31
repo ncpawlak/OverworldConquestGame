@@ -12,6 +12,7 @@ export interface GateDef {
 export type LevelEvent = { t: number } & (
   | { kind: 'enemy'; type: EnemyType; x: number }
   | { kind: 'gates'; gates: GateDef[] } // gates share the lane left to right
+  | { kind: 'wall'; x: number; width: number; hp: number } // x = lane centre
 );
 
 // Small seeded PRNG so the level is identical every run.
@@ -48,5 +49,9 @@ export function buildLevel(): LevelEvent[] {
   events.push({ t: 14, kind: 'gates', gates: [{ op: 'mul', value: 2 }, { op: 'add', value: 6, shootable: true }] });
   events.push({ t: 26, kind: 'gates', gates: [{ op: 'add', value: -4, shootable: true }, { op: 'add', value: 3, unitType: 'rifleman' }] });
   events.push({ t: 38, kind: 'gates', gates: [{ op: 'mul', value: 1.5, shootable: true }] });
+  // Walls: partial ones can be sidestepped, full-lane ones must be shot down.
+  events.push({ t: 8, kind: 'wall', x: 1.5, width: 3.5, hp: 40 });
+  events.push({ t: 21, kind: 'wall', x: 0, width: CONFIG.lane.width, hp: 120 });
+  events.push({ t: 33, kind: 'wall', x: -1.5, width: 5, hp: 150 });
   return events.sort((a, b) => a.t - b.t);
 }

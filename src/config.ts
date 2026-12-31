@@ -48,6 +48,12 @@ export const CONFIG = {
     },
     maxValue: 99,
   },
+  walls: {
+    height: 1.6,
+    depth: 1,
+    color: 0x8d6e63,
+    xpPerHp: 0.1, // XP for breaking a wall = hp * xpPerHp (rounded)
+  },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;
 
