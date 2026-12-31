@@ -178,12 +178,22 @@ export class GateManager {
       }
 
       // The squad passes through when the gate's near face reaches the front
-      // line. The gate under the squad's centre is the one that applies.
+      // line. Only one gate per row applies: the one most of the squad's units
+      // are passing through (ties go to the gate nearest the squad's centre).
       if (row.z + half >= squad.origin.z - CONFIG.squad.unitRadius) {
-        let best = row.gates[0];
-        for (const g of row.gates) {
-          if (Math.abs(g.x - squad.origin.x) < Math.abs(best.x - squad.origin.x)) best = g;
+        const counts = row.gates.map(() => 0);
+        for (const u of squad.units) {
+          let nearest = 0;
+          for (let k = 1; k < row.gates.length; k++) {
+            if (Math.abs(row.gates[k].x - u.mesh.position.x) < Math.abs(row.gates[nearest].x - u.mesh.position.x)) nearest = k;
+          }
+          counts[nearest]++;
         }
+        let best = row.gates[0], bestCount = -1;
+        row.gates.forEach((g, k) => {
+          const closer = Math.abs(g.x - squad.origin.x) < Math.abs(best.x - squad.origin.x);
+          if (counts[k] > bestCount || (counts[k] === bestCount && closer)) { best = g; bestCount = counts[k]; }
+        });
         this.applyToSquad(best, squad);
         this.disposeRow(row);
         this.rows.splice(i, 1);
