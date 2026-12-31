@@ -7,6 +7,8 @@ import { buildLevel } from './level';
 import { GateManager } from './gates';
 import { WallManager } from './walls';
 import { BossManager } from './boss';
+import { meta } from './meta';
+import { ui } from './ui';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -47,35 +49,16 @@ const walls = new WallManager(scene);
 const boss = new BossManager(scene);
 
 // Run state.
-type State = 'playing' | 'over' | 'won';
-let state: State = 'playing';
+type State = 'menu' | 'playing' | 'over' | 'won';
+let state: State = 'menu';
 let levelTime = 0;
 let spawnIdx = 0;
 let xp = 0;
 let level = buildLevel();
 let targetX = 0;
 
-// Overlay shown on game over / level clear.
-const overlay = document.createElement('div');
-overlay.style.cssText =
-  'position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,0.6);color:#fff;font:20px system-ui,sans-serif;text-align:center';
-const overlayTitle = document.createElement('div');
-overlayTitle.style.cssText = 'font-size:36px;font-weight:700';
-const overlayBody = document.createElement('div');
-const overlayBtn = document.createElement('button');
-overlayBtn.textContent = 'Restart';
-overlayBtn.style.cssText =
-  'font-size:20px;padding:12px 28px;border:0;border-radius:10px;background:#4fc3f7;color:#012;font-weight:700';
-overlay.append(overlayTitle, overlayBody, overlayBtn);
-document.body.appendChild(overlay);
-
-function showOverlay(title: string, body: string) {
-  overlayTitle.textContent = title;
-  overlayBody.textContent = body;
-  overlay.style.display = 'flex';
-}
-
-function resetRun() {
+// Build a fresh run (squad, level timeline) without starting it.
+function prepareRun() {
   enemies.clear();
   gates.clear();
   walls.clear();
@@ -83,17 +66,31 @@ function resetRun() {
   boss.defeated = false;
   for (const p of pool.all) pool.kill(p);
   squad.remove(squad.count);
-  squad.add('rifleman', CONFIG.squad.startUnits);
+  squad.add('rifleman', CONFIG.squad.startUnits + meta.startUnitsBonus());
   squad.origin.x = 0;
   targetX = 0;
   level = buildLevel();
   spawnIdx = 0;
   levelTime = 0;
   xp = 0;
-  state = 'playing';
-  overlay.style.display = 'none';
 }
-overlayBtn.addEventListener('click', resetRun);
+
+function startRun() {
+  prepareRun();
+  state = 'playing';
+  ui.hide();
+}
+const resetRun = startRun; // alias used by debugging scripts
+
+// Bank the run's XP once and show the results screen.
+function endRun(next: State, title: string) {
+  state = next;
+  meta.addXp(xp);
+  ui.results(title, xp, startRun);
+}
+
+prepareRun();
+ui.menu(startRun);
 
 // Tiny HUD for debugging.
 const hud = document.createElement('div');
@@ -158,10 +155,10 @@ function frame() {
   if (k) targetX += k * 8 * dt;
   targetX = THREE.MathUtils.clamp(targetX, -maxXNow(), maxXNow());
   squad.origin.x += (targetX - squad.origin.x) * Math.min(1, CONFIG.squad.followSpeed * dt);
-  squad.update(dt);
-  pool.update(dt);
 
   if (state === 'playing') {
+    squad.update(dt);
+    pool.update(dt);
     levelTime += dt;
     while (spawnIdx < level.length && level[spawnIdx].t <= levelTime) {
       const ev = level[spawnIdx];
@@ -176,11 +173,9 @@ function frame() {
     xp += boss.update(dt, pool, squad, enemies);
     xp += enemies.update(dt, pool, squad);
     if (squad.count === 0) {
-      state = 'over';
-      showOverlay('Squad lost', `XP earned: ${xp}`);
+      endRun('over', 'Squad lost');
     } else if (boss.defeated) {
-      state = 'won';
-      showOverlay('Victory!', `XP earned: ${xp}`);
+      endRun('won', 'Victory!');
     }
   }
   hud.textContent = `units ${squad.count}   XP ${xp}   enemies ${enemies.list.length}`;
@@ -190,9 +185,8 @@ function frame() {
 frame();
 
 // Exposed for debugging in the browser pane.
-resetRun();
 (window as any).__game = {
-  squad, pool, enemies, gates, walls, boss, resetRun,
+  squad, pool, enemies, gates, walls, boss, meta, resetRun,
   get state() { return state; },
   get xp() { return xp; },
   get targetX() { return targetX; },

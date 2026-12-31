@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, UnitType } from './config';
 import { ProjectilePool } from './projectiles';
+import { meta } from './meta';
 
 export interface Unit {
   type: UnitType;
@@ -115,7 +116,7 @@ export class Squad {
       const def = CONFIG.units[u.type];
       u.cooldown -= dt;
       if (u.cooldown <= 0) {
-        u.cooldown += 1 / def.fireRate;
+        u.cooldown += 1 / (def.fireRate * meta.fireRateMult());
         // Aim at a shared point ahead of the squad centre so shots converge.
         const sx = m.x, sz = m.z - 0.4;
         const dx = this.origin.x - sx;
@@ -128,7 +129,7 @@ export class Squad {
           this.pool.spawn(
             sx, 0.7, sz,
             Math.sin(a) * def.bulletSpeed, -Math.cos(a) * def.bulletSpeed,
-            def.damage, def.pierce, def.bulletRange,
+            def.damage * meta.damageMult(u.type), def.pierce, def.bulletRange,
             def.bulletColor, def.bulletSize, def.bulletLength,
           );
         }
