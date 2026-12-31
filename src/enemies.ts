@@ -22,6 +22,22 @@ function geometryFor(type: EnemyType) {
   return g;
 }
 
+// Materials are shared per type (hundreds of enemies on screen), with a second
+// brighter one swapped in for the hit flash.
+const matCache = new Map<EnemyType, { normal: THREE.Material; flash: THREE.Material }>();
+function materialsFor(type: EnemyType) {
+  let m = matCache.get(type);
+  if (!m) {
+    const color = CONFIG.enemies[type].color;
+    m = {
+      normal: new THREE.MeshStandardMaterial({ color }),
+      flash: new THREE.MeshStandardMaterial({ color, emissive: 0x888888 }),
+    };
+    matCache.set(type, m);
+  }
+  return m;
+}
+
 export class EnemyManager {
   readonly list: Enemy[] = [];
   private nextId = 1;
@@ -30,8 +46,7 @@ export class EnemyManager {
 
   spawn(type: EnemyType, x: number, z: number = CONFIG.level.spawnZ) {
     const d = CONFIG.enemies[type];
-    const mat = new THREE.MeshStandardMaterial({ color: d.color, emissive: 0x000000 });
-    const mesh = new THREE.Mesh(geometryFor(type), mat);
+    const mesh = new THREE.Mesh(geometryFor(type), materialsFor(type).normal);
     mesh.position.set(x, d.height / 2, z);
     this.scene.add(mesh);
     this.list.push({ id: this.nextId++, type, mesh, hp: d.hp, flash: 0 });
@@ -40,7 +55,6 @@ export class EnemyManager {
   private despawn(i: number) {
     const e = this.list[i];
     this.scene.remove(e.mesh);
-    (e.mesh.material as THREE.Material).dispose();
     this.list.splice(i, 1);
   }
 
@@ -57,7 +71,7 @@ export class EnemyManager {
     for (const p of pool.all) {
       if (!p.active) continue;
       for (const e of this.list) {
-        if (e.hp <= 0 || p.hit.includes(e.id)) continue;
+        if (e.hp <= 0 || Math.abs(e.mesh.position.z - p.mesh.position.z) > 2.5 || p.hit.includes(e.id)) continue;
         if (!sweepHitsCircle(p, e.mesh.position.x, e.mesh.position.z, CONFIG.enemies[e.type].radius)) continue;
         e.hp -= p.damage;
         e.flash = 0.08;
@@ -99,7 +113,7 @@ export class EnemyManager {
       // Hit flash.
       if (e.flash > 0) {
         e.flash -= dt;
-        (e.mesh.material as THREE.MeshStandardMaterial).emissive.setHex(e.flash > 0 ? 0x888888 : 0x000000);
+        e.mesh.material = e.flash > 0 ? materialsFor(e.type).flash : materialsFor(e.type).normal;
       }
 
       // Contact with a squad unit: it dies, the enemy is spent.

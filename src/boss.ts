@@ -16,12 +16,12 @@ export class BossManager {
 
   private group = new THREE.Group();
   private body!: THREE.Mesh;
-  private phase: Phase = 'approach';
+  phase: Phase = 'approach';
   private phaseTime = 0;
   private slamCount = 0;
   private minionTimer = 0;
   private flash = 0;
-  private bands: Band[] = [];
+  bands: Band[] = [];
 
   // HP bar (DOM).
   private bar: HTMLDivElement;

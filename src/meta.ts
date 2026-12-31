@@ -16,23 +16,23 @@ const pct = (v: number) => `+${Math.round(v * 100)}%`;
 
 export const UPGRADES: UpgradeDef[] = [
   {
-    id: 'startUnits', name: 'Starting Squad', maxLevel: 5, baseCost: 15, growth: 1.8,
+    id: 'startUnits', name: 'Starting Squad', maxLevel: 5, baseCost: 75, growth: 1.8,
     describe: (l) => `+${l} rifleman${l === 1 ? '' : 's'} at the start`,
   },
   {
-    id: 'fireRate', name: 'Fire Rate', maxLevel: 10, baseCost: 10, growth: 1.35,
+    id: 'fireRate', name: 'Fire Rate', maxLevel: 10, baseCost: 50, growth: 1.4,
     describe: (l) => `${pct(l * 0.06)} fire rate, all units`,
   },
   {
-    id: 'rifleDamage', name: 'Rifleman Damage', maxLevel: 10, baseCost: 10, growth: 1.35,
+    id: 'rifleDamage', name: 'Rifleman Damage', maxLevel: 10, baseCost: 50, growth: 1.4,
     describe: (l) => `${pct(l * 0.12)} rifleman damage`,
   },
   {
-    id: 'breacherDamage', name: 'Breacher Damage', maxLevel: 10, baseCost: 12, growth: 1.35,
+    id: 'breacherDamage', name: 'Breacher Damage', maxLevel: 10, baseCost: 60, growth: 1.4,
     describe: (l) => `${pct(l * 0.12)} breacher damage`,
   },
   {
-    id: 'sniperDamage', name: 'Sniper Damage', maxLevel: 10, baseCost: 12, growth: 1.35,
+    id: 'sniperDamage', name: 'Sniper Damage', maxLevel: 10, baseCost: 60, growth: 1.4,
     describe: (l) => `${pct(l * 0.12)} sniper damage`,
   },
 ];

@@ -41,9 +41,9 @@ export const CONFIG = {
     },
   },
   enemies: {
-    grunt: { color: 0xe05252, hp: 3, speed: 3.0, radius: 0.4, height: 0.8, xp: 1, contactKills: 1 },
-    runner: { color: 0xf2a33a, hp: 1, speed: 5.5, radius: 0.3, height: 0.6, xp: 1, contactKills: 1 },
-    tank: { color: 0x8e44ad, hp: 14, speed: 1.8, radius: 0.65, height: 1.2, xp: 5, contactKills: 2 },
+    grunt: { color: 0xe05252, hp: 6, speed: 3.0, radius: 0.4, height: 0.8, xp: 1, contactKills: 1 },
+    runner: { color: 0xf2a33a, hp: 3, speed: 5.5, radius: 0.3, height: 0.6, xp: 1, contactKills: 1 },
+    tank: { color: 0x8e44ad, hp: 60, speed: 1.8, radius: 0.65, height: 1.2, xp: 5, contactKills: 2 },
   },
   level: { spawnZ: -50, despawnZ: 12 },
   // Enemies drift toward the squad's front as they close in.
@@ -58,7 +58,7 @@ export const CONFIG = {
     // Shooting a shootable gate raises its value: +step every hitsPerStep bullet hits.
     shoot: {
       add: { hitsPerStep: 24, step: 1 },
-      mul: { hitsPerStep: 60, step: 0.5 },
+      mul: { hitsPerStep: 150, step: 0.5 },
     },
     maxValue: 99,
   },
@@ -69,8 +69,8 @@ export const CONFIG = {
     xpPerHp: 0.1, // XP for breaking a wall = hp * xpPerHp (rounded)
   },
   boss: {
-    hp: 900,
-    xp: 50,
+    hp: 3000,
+    xp: 150,
     color: 0x8e1b1b,
     width: 3.6, height: 2.2, depth: 2,
     spawnZ: -45, stopZ: -17, approachSpeed: 4,
@@ -79,7 +79,7 @@ export const CONFIG = {
     slamWidth: 2.4,
     flankX: 2.7, flankWidth: 2.2, // second pattern: two side strips, centre is safe
     // Minions pour out of the boss on a timer.
-    minionInterval: 4.5, minionCount: 3,
+    minionInterval: 4, minionCount: 6,
   },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;

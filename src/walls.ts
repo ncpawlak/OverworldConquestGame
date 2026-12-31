@@ -22,9 +22,9 @@ export class WallManager {
 
   constructor(private scene: THREE.Scene) {}
 
-  spawn(x: number, width: number, hp: number) {
+  spawn(x: number, width: number, hp: number, zStart: number = CONFIG.level.spawnZ) {
     const { height, depth, color } = CONFIG.walls;
-    const z = CONFIG.level.spawnZ;
+    const z = zStart;
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(width, height, depth),
       new THREE.MeshStandardMaterial({ color, emissive: 0x000000 }),

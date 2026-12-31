@@ -33,3 +33,14 @@ Modules: input, squad/formation, weapons/projectiles, entities (enemies, gates, 
 7. Boss: big HP bar and an attack pattern.
 8. Results screen, XP, upgrade screen, saving.
 9. Balance pass.
+
+## Balance notes (milestone 9)
+Design pillar: **mass hordes you mow down**, hard enough that you lose and come back stronger.
+Targets (measured with the bot simulator, 3 runs per row):
+- Level 0 upgrades: dies around 54s of ~67s, before the boss, earning ~420 XP.
+- About 5 runs of banking and upgrading beats the boss; fully upgraded wins cleanly.
+- ~350 enemies can be on screen at the peak; the game stays well above 60 fps on desktop.
+
+Run the simulator from the browser console: `__game.simulate({ levels: { fireRate: 4, rifleDamage: 4 } })`.
+It plays a whole run with a simple bot (best gate, thickest cluster, dodge boss slams), with no rendering or saving.
+All tuning numbers live in `src/config.ts`, `src/level.ts` (hordes, gates, walls) and `src/meta.ts` (upgrade costs).

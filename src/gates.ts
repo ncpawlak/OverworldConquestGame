@@ -60,11 +60,11 @@ export class GateManager {
 
   constructor(private scene: THREE.Scene) {}
 
-  spawnRow(defs: GateDef[]) {
+  spawnRow(defs: GateDef[], zStart: number = CONFIG.level.spawnZ) {
     const laneW = CONFIG.lane.width;
     const n = defs.length;
     const slotW = laneW / n;
-    const z = CONFIG.level.spawnZ;
+    const z = zStart;
     const row: GateRow = { z, gates: [] };
     defs.forEach((def, i) => {
       const width = slotW - 0.15;
