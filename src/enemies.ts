@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG, EnemyType } from './config';
-import { ProjectilePool } from './projectiles';
+import { ProjectilePool, sweepHitsCircle } from './projectiles';
 import { Squad } from './squad';
 
 export interface Enemy {
@@ -56,12 +56,9 @@ export class EnemyManager {
     // Bullets vs enemies.
     for (const p of pool.all) {
       if (!p.active) continue;
-      const px = p.mesh.position.x, pz = p.mesh.position.z;
       for (const e of this.list) {
         if (e.hp <= 0 || p.hit.includes(e.id)) continue;
-        const r = CONFIG.enemies[e.type].radius + CONFIG.projectiles.radius;
-        const dx = e.mesh.position.x - px, dz = e.mesh.position.z - pz;
-        if (dx * dx + dz * dz > r * r) continue;
+        if (!sweepHitsCircle(p, e.mesh.position.x, e.mesh.position.z, CONFIG.enemies[e.type].radius)) continue;
         e.hp -= p.damage;
         e.flash = 0.08;
         p.hit.push(e.id);

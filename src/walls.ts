@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from './config';
-import { ProjectilePool } from './projectiles';
+import { ProjectilePool, sweepHitsRect } from './projectiles';
 import { Squad } from './squad';
 
 interface Wall {
@@ -84,15 +84,13 @@ export class WallManager {
   update(dt: number, pool: ProjectilePool, squad: Squad): number {
     let xp = 0;
     const half = CONFIG.walls.depth / 2;
-    const r = CONFIG.projectiles.radius;
 
     // Bullets are absorbed by walls and chip their HP.
     for (const w of this.list) {
       if (w.hp <= 0) continue;
       for (const p of pool.all) {
         if (!p.active) continue;
-        if (Math.abs(p.mesh.position.x - w.x) > w.width / 2 + r) continue;
-        if (Math.abs(p.mesh.position.z - w.z) > half + r) continue;
+        if (!sweepHitsRect(p, w.x, w.z, w.width / 2, half)) continue;
         pool.kill(p);
         w.hp -= p.damage;
         w.dirty = true;

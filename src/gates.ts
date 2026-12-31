@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config';
 import { GateDef } from './level';
-import { ProjectilePool } from './projectiles';
+import { ProjectilePool, sweepHitsRect } from './projectiles';
 import { Squad } from './squad';
 
 interface Gate {
@@ -149,16 +149,15 @@ export class GateManager {
   update(dt: number, pool: ProjectilePool, squad: Squad) {
     const half = CONFIG.gates.depth / 2;
 
-    // Bullets raise the value of shootable gates and are absorbed by them.
+    // Every gate stops bullets; shootable ones also grow from the hits.
     for (const row of this.rows) {
       for (const g of row.gates) {
-        if (!g.def.shootable) continue;
         const rule = CONFIG.gates.shoot[g.def.op];
         for (const p of pool.all) {
           if (!p.active) continue;
-          const px = p.mesh.position.x, pz = p.mesh.position.z;
-          if (Math.abs(px - g.x) > g.width / 2 || Math.abs(pz - row.z) > half + CONFIG.projectiles.radius) continue;
+          if (!sweepHitsRect(p, g.x, row.z, g.width / 2, half)) continue;
           pool.kill(p);
+          if (!g.def.shootable) continue;
           g.hitAccum += 1;
           if (g.hitAccum >= rule.hitsPerStep) {
             g.hitAccum -= rule.hitsPerStep;
