@@ -47,7 +47,7 @@ export function buildLevel(): LevelEvent[] {
   // Gate rows (spawn at the far end; they take ~17s to reach the squad).
   events.push({ t: 1, kind: 'gates', gates: [{ op: 'add', value: 6 }, { op: 'add', value: 2, shootable: true }] });
   events.push({ t: 14, kind: 'gates', gates: [{ op: 'mul', value: 2 }, { op: 'add', value: 6, shootable: true }] });
-  events.push({ t: 26, kind: 'gates', gates: [{ op: 'add', value: -4, shootable: true }, { op: 'add', value: 3, unitType: 'rifleman' }] });
+  events.push({ t: 26, kind: 'gates', gates: [{ op: 'add', value: 3, unitType: 'breacher' }, { op: 'add', value: -4, shootable: true }, { op: 'add', value: 2, unitType: 'sniper', shootable: true }] });
   events.push({ t: 38, kind: 'gates', gates: [{ op: 'mul', value: 1.5, shootable: true }] });
   // Walls: partial ones can be sidestepped, full-lane ones must be shot down.
   events.push({ t: 8, kind: 'wall', x: 1.5, width: 3.5, hp: 40 });

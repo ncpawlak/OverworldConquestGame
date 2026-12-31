@@ -16,14 +16,28 @@ export const CONFIG = {
     convergeDistance: 42,
   },
   units: {
+    // pellets/spread: shots per volley and their fan half-angle (radians).
+    // order: formation role, lower = nearer the front of the blob.
     rifleman: {
-      label: "RIFLE",
-      color: 0x4fc3f7,
-      fireRate: 6, // shots per second
-      damage: 1,
-      bulletSpeed: 32,
-      bulletRange: 45,
-      pierce: 1,
+      label: 'RIFLE', color: 0x4fc3f7, order: 1,
+      fireRate: 6, damage: 1, pierce: 1, pellets: 1, spread: 0,
+      bulletSpeed: 32, bulletRange: 45,
+      bulletColor: 0xfff3a0, bulletSize: 1, bulletLength: 1,
+      shape: 'cylinder', height: 0.9, width: 0.56,
+    },
+    breacher: {
+      label: 'BREACH', color: 0xff8a50, order: 0,
+      fireRate: 1.5, damage: 1, pierce: 1, pellets: 7, spread: 0.24,
+      bulletSpeed: 26, bulletRange: 13,
+      bulletColor: 0xffb074, bulletSize: 0.8, bulletLength: 1,
+      shape: 'box', height: 0.7, width: 0.58,
+    },
+    sniper: {
+      label: 'SNIPER', color: 0x9ccc65, order: 2,
+      fireRate: 1.4, damage: 3, pierce: 3, pellets: 1, spread: 0,
+      bulletSpeed: 55, bulletRange: 60,
+      bulletColor: 0xb6ff7a, bulletSize: 0.9, bulletLength: 5,
+      shape: 'cylinder', height: 1.3, width: 0.4,
     },
   },
   enemies: {

@@ -29,7 +29,18 @@ export class ProjectilePool {
     }
   }
 
-  spawn(x: number, y: number, z: number, vx: number, vz: number, damage: number, pierce: number, range: number) {
+  private materials = new Map<number, THREE.MeshBasicMaterial>();
+  private materialFor(color: number) {
+    let m = this.materials.get(color);
+    if (!m) { m = new THREE.MeshBasicMaterial({ color }); this.materials.set(color, m); }
+    return m;
+  }
+
+  spawn(
+    x: number, y: number, z: number, vx: number, vz: number,
+    damage: number, pierce: number, range: number,
+    color = 0xfff3a0, size = 1, length = 1,
+  ) {
     // Find a free slot; if full, recycle the oldest via the rotating cursor.
     let p: Projectile | undefined;
     for (let i = 0; i < this.all.length; i++) {
@@ -43,6 +54,10 @@ export class ProjectilePool {
     p.travelled = 0; p.range = range;
     p.hit.length = 0;
     p.mesh.position.set(x, y, z);
+    // Look: colour, size, and stretch along the direction of travel (tracer).
+    p.mesh.material = this.materialFor(color);
+    p.mesh.scale.set(size, size, size * length);
+    p.mesh.rotation.y = Math.atan2(vx, vz);
     p.mesh.visible = true;
   }
 

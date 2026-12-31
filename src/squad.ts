@@ -10,9 +10,15 @@ export interface Unit {
 }
 
 const geometryCache = new Map<UnitType, THREE.BufferGeometry>();
-function geometryFor(_type: UnitType) {
-  let g = geometryCache.get(_type);
-  if (!g) { g = new THREE.CylinderGeometry(0.28, 0.28, 0.9, 12); geometryCache.set(_type, g); }
+function geometryFor(type: UnitType) {
+  let g = geometryCache.get(type);
+  if (!g) {
+    const d = CONFIG.units[type];
+    g = d.shape === 'box'
+      ? new THREE.BoxGeometry(d.width, d.height, d.width)
+      : new THREE.CylinderGeometry(d.width / 2, d.width / 2, d.height, 12);
+    geometryCache.set(type, g);
+  }
   return g;
 }
 
@@ -30,7 +36,7 @@ export class Squad {
     for (let i = 0; i < n && this.units.length < CONFIG.squad.maxUnits; i++) {
       const def = CONFIG.units[type];
       const mesh = new THREE.Mesh(geometryFor(type), new THREE.MeshStandardMaterial({ color: def.color }));
-      mesh.position.set(this.origin.x, 0.45, this.origin.z);
+      mesh.position.set(this.origin.x, def.height / 2, this.origin.z);
       this.scene.add(mesh);
       this.units.push({ type, mesh, cooldown: Math.random() / def.fireRate, slot: new THREE.Vector2() });
     }
@@ -81,7 +87,9 @@ export class Squad {
   }
 
   // Pack units into rows: row 0 is the front, later rows sit behind.
+  // Short-range breachers lead, riflemen fill the middle, snipers sit at the back.
   private layout() {
+    this.units.sort((a, b) => CONFIG.units[a.type].order - CONFIG.units[b.type].order);
     const n = this.units.length;
     const perRow = Math.max(1, Math.min(CONFIG.squad.maxPerRow, Math.ceil(Math.sqrt(n * 1.5))));
     const sp = CONFIG.squad.unitSpacing;
@@ -112,9 +120,18 @@ export class Squad {
         const sx = m.x, sz = m.z - 0.4;
         const dx = this.origin.x - sx;
         const dz = this.origin.z - CONFIG.squad.convergeDistance - sz;
-        const len = Math.hypot(dx, dz) || 1;
-        const k = def.bulletSpeed / len;
-        this.pool.spawn(sx, 0.7, sz, dx * k, dz * k, def.damage, def.pierce, def.bulletRange);
+        const baseAngle = Math.atan2(dx, -dz); // 0 = straight ahead (-z)
+        // Pellets fan evenly across +-spread, with a little jitter for a shotgun feel.
+        for (let k = 0; k < def.pellets; k++) {
+          const t = def.pellets > 1 ? (k / (def.pellets - 1)) * 2 - 1 : 0;
+          const a = baseAngle + t * def.spread + (def.pellets > 1 ? (Math.random() - 0.5) * 0.05 : 0);
+          this.pool.spawn(
+            sx, 0.7, sz,
+            Math.sin(a) * def.bulletSpeed, -Math.cos(a) * def.bulletSpeed,
+            def.damage, def.pierce, def.bulletRange,
+            def.bulletColor, def.bulletSize, def.bulletLength,
+          );
+        }
       }
     }
   }
