@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import { CONFIG, UnitType } from './config';
+import { ProjectilePool } from './projectiles';
+
+interface Unit {
+  type: UnitType;
+  mesh: THREE.Mesh;
+  cooldown: number;
+  slot: THREE.Vector2; // offset from squad origin (x sideways, y = rows behind)
+}
+
+const geometryCache = new Map<UnitType, THREE.BufferGeometry>();
+function geometryFor(_type: UnitType) {
+  let g = geometryCache.get(_type);
+  if (!g) { g = new THREE.CylinderGeometry(0.28, 0.28, 0.9, 12); geometryCache.set(_type, g); }
+  return g;
+}
+
+export class Squad {
+  readonly units: Unit[] = [];
+  readonly origin = new THREE.Vector3(0, 0, 0); // x moves with input; z fixed
+  halfWidth = 0;
+
+  constructor(private scene: THREE.Scene, private pool: ProjectilePool) {}
+
+  get count() { return this.units.length; }
+
+  add(type: UnitType, n = 1) {
+    for (let i = 0; i < n && this.units.length < CONFIG.squad.maxUnits; i++) {
+      const def = CONFIG.units[type];
+      const mesh = new THREE.Mesh(geometryFor(type), new THREE.MeshStandardMaterial({ color: def.color }));
+      mesh.position.set(this.origin.x, 0.45, this.origin.z);
+      this.scene.add(mesh);
+      this.units.push({ type, mesh, cooldown: Math.random() / def.fireRate, slot: new THREE.Vector2() });
+    }
+    this.layout();
+  }
+
+  remove(n = 1) {
+    for (let i = 0; i < n && this.units.length > 0; i++) {
+      const u = this.units.pop()!;
+      this.scene.remove(u.mesh);
+      (u.mesh.material as THREE.Material).dispose();
+    }
+    this.layout();
+  }
+
+  // Pack units into rows: row 0 is the front, later rows sit behind.
+  private layout() {
+    const n = this.units.length;
+    const perRow = Math.max(1, Math.min(CONFIG.squad.maxPerRow, Math.ceil(Math.sqrt(n * 1.5))));
+    const sp = CONFIG.squad.unitSpacing;
+    let maxHalf = 0;
+    this.units.forEach((u, i) => {
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, n - row * perRow);
+      const col = i - row * perRow;
+      u.slot.set((col - (inRow - 1) / 2) * sp, row * sp);
+      maxHalf = Math.max(maxHalf, Math.abs(u.slot.x));
+    });
+    this.halfWidth = maxHalf + 0.3;
+  }
+
+  update(dt: number) {
+    const ease = Math.min(1, CONFIG.squad.slotEase * dt);
+    for (const u of this.units) {
+      const m = u.mesh.position;
+      m.x += (this.origin.x + u.slot.x - m.x) * ease;
+      m.z += (this.origin.z + u.slot.y - m.z) * ease;
+
+      const def = CONFIG.units[u.type];
+      u.cooldown -= dt;
+      if (u.cooldown <= 0) {
+        u.cooldown += 1 / def.fireRate;
+        this.pool.spawn(m.x, 0.7, m.z - 0.4, 0, -def.bulletSpeed, def.damage, def.pierce, def.bulletRange);
+      }
+    }
+  }
+}

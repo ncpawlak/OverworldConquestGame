@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config';
+import { ProjectilePool } from './projectiles';
+import { Squad } from './squad';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -32,20 +34,19 @@ for (const side of [-1, 1]) {
   scene.add(edge);
 }
 
-// Squad leader (placeholder primitive).
-const leader = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.35, 0.35, 0.9, 16),
-  new THREE.MeshStandardMaterial({ color: 0x4fc3f7 }),
-);
-leader.position.set(0, 0.45, 0);
-scene.add(leader);
+const pool = new ProjectilePool(scene);
+const squad = new Squad(scene, pool);
+squad.add('rifleman', CONFIG.squad.startUnits);
+
+// Tiny HUD for debugging.
+const hud = document.createElement('div');
+hud.style.cssText =
+  'position:fixed;top:8px;left:8px;color:#fff;font:14px monospace;pointer-events:none;text-shadow:0 1px 2px #000';
+document.body.appendChild(hud);
 
 const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 0.1, 200);
-function placeCamera() {
-  camera.position.set(0, CONFIG.camera.height, CONFIG.camera.back);
-  camera.lookAt(0, 0, -CONFIG.camera.lookAhead);
-}
-placeCamera();
+camera.position.set(0, CONFIG.camera.height, CONFIG.camera.back);
+camera.lookAt(0, 0, -CONFIG.camera.lookAhead);
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -56,46 +57,58 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Drag-to-move: pointer x maps to a target lane x; squad eases toward it.
-const maxX = laneW / 2 - CONFIG.squad.moveLimitPadding;
+// Drag-to-move: finger delta maps to world delta at the squad's depth.
+// The allowed range shrinks as the blob grows so it stays inside the lane.
+const maxXNow = () => Math.max(0, laneW / 2 - CONFIG.squad.edgePadding - squad.halfWidth);
 let targetX = 0;
 let dragging = false;
 let lastPX = 0;
 
-// Convert a screen-pixel delta into world units at the squad's depth.
 function pxToWorld(dxPx: number): number {
-  const dist = camera.position.distanceTo(leader.position);
+  const dist = camera.position.distanceTo(squad.origin);
   const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
   const viewW = viewH * camera.aspect;
   return (dxPx / window.innerWidth) * viewW;
 }
 
 const el = renderer.domElement;
-el.addEventListener('pointerdown', (e) => { dragging = true; lastPX = e.clientX; el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  lastPX = e.clientX;
+  el.setPointerCapture(e.pointerId);
+});
 el.addEventListener('pointermove', (e) => {
   if (!dragging) return;
-  targetX = THREE.MathUtils.clamp(targetX + pxToWorld(e.clientX - lastPX), -maxX, maxX);
+  targetX = THREE.MathUtils.clamp(targetX + pxToWorld(e.clientX - lastPX), -maxXNow(), maxXNow());
   lastPX = e.clientX;
 });
 const endDrag = () => { dragging = false; };
 el.addEventListener('pointerup', endDrag);
 el.addEventListener('pointercancel', endDrag);
 
-// Keyboard fallback for desktop testing.
+// Keyboard fallback for desktop testing (+/- add or remove a unit for debugging).
 const keys = new Set<string>();
-window.addEventListener('keydown', (e) => keys.add(e.key));
+window.addEventListener('keydown', (e) => {
+  keys.add(e.key);
+  if (e.key === '+' || e.key === '=') squad.add('rifleman', 1);
+  if (e.key === '-') squad.remove(1);
+});
 window.addEventListener('keyup', (e) => keys.delete(e.key));
 
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const k = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
-  if (k) targetX = THREE.MathUtils.clamp(targetX + k * 8 * dt, -maxX, maxX);
-  leader.position.x += (targetX - leader.position.x) * Math.min(1, CONFIG.squad.followSpeed * dt);
+  if (k) targetX += k * 8 * dt;
+  targetX = THREE.MathUtils.clamp(targetX, -maxXNow(), maxXNow());
+  squad.origin.x += (targetX - squad.origin.x) * Math.min(1, CONFIG.squad.followSpeed * dt);
+  squad.update(dt);
+  pool.update(dt);
+  hud.textContent = `units ${squad.count}  bullets ${pool.activeCount}`;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 frame();
 
 // Exposed for debugging in the browser pane.
-(window as any).__game = { leader, get targetX() { return targetX; } };
+(window as any).__game = { squad, pool, get targetX() { return targetX; } };
