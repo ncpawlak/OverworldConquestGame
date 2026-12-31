@@ -82,6 +82,23 @@ export class EnemyManager {
 
       e.mesh.position.z += d.speed * dt;
 
+      // Steer toward the nearest point on the squad's front line, ramping up
+      // as the enemy closes in. An enemy already inside the squad's width goes
+      // straight; one outside it bends in so it meets the front, not the flank.
+      const frontZ = squad.origin.z;
+      const ahead = frontZ - e.mesh.position.z;
+      if (ahead > 0 && squad.count > 0) {
+        const closeness = 1 - Math.min(1, ahead / CONFIG.steer.range);
+        const aimX = THREE.MathUtils.clamp(
+          e.mesh.position.x,
+          squad.origin.x - squad.slotHalf,
+          squad.origin.x + squad.slotHalf,
+        );
+        const dx = aimX - e.mesh.position.x;
+        const maxStep = CONFIG.steer.factor * d.speed * closeness * dt;
+        e.mesh.position.x += Math.sign(dx) * Math.min(Math.abs(dx), maxStep);
+      }
+
       // Hit flash.
       if (e.flash > 0) {
         e.flash -= dt;
@@ -89,6 +106,13 @@ export class EnemyManager {
       }
 
       // Contact with a squad unit: it dies, the enemy is spent.
+      // Only counts while the enemy is still in front of the front row, where
+      // the squad can shoot it. One that slips alongside is harmless and is
+      // removed once clear of the squad (no side or rear attacks).
+      if (e.mesh.position.z > frontZ - 0.2) {
+        if (e.mesh.position.z > frontZ + 1.5) this.despawn(i);
+        continue;
+      }
       const reach = d.radius + CONFIG.squad.unitRadius;
       let contacted = false;
       for (const u of squad.units) {

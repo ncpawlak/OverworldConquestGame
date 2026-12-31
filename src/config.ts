@@ -11,6 +11,9 @@ export const CONFIG = {
     maxPerRow: 7,
     slotEase: 10,
     unitRadius: 0.3,
+    // Shots from every unit aim at one point this far ahead of the squad,
+    // so the stream tightens toward the end of its range.
+    convergeDistance: 42,
   },
   units: {
     rifleman: {
@@ -28,6 +31,9 @@ export const CONFIG = {
     tank: { color: 0x8e44ad, hp: 14, speed: 1.8, radius: 0.65, height: 1.2, xp: 5, contactKills: 2 },
   },
   level: { spawnZ: -50, despawnZ: 12 },
+  // Enemies drift toward the squad's front as they close in.
+  // Sideways speed = factor * forward speed * closeness (0 at range, 1 at the squad).
+  steer: { range: 25, factor: 0.7 },
   projectiles: { poolSize: 400, radius: 0.12 },
 } as const;
 

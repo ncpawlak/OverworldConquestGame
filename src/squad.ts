@@ -19,7 +19,8 @@ function geometryFor(_type: UnitType) {
 export class Squad {
   readonly units: Unit[] = [];
   readonly origin = new THREE.Vector3(0, 0, 0); // x moves with input; z fixed
-  halfWidth = 0;
+  halfWidth = 0; // blob half-width including unit radius (for lane limits)
+  slotHalf = 0; // half-width between outermost unit centres (for enemy aiming)
 
   constructor(private scene: THREE.Scene, private pool: ProjectilePool) {}
 
@@ -73,6 +74,7 @@ export class Squad {
       u.slot.set((col - (inRow - 1) / 2) * sp, row * sp);
       maxHalf = Math.max(maxHalf, Math.abs(u.slot.x));
     });
+    this.slotHalf = maxHalf;
     this.halfWidth = maxHalf + 0.3;
   }
 
@@ -87,7 +89,13 @@ export class Squad {
       u.cooldown -= dt;
       if (u.cooldown <= 0) {
         u.cooldown += 1 / def.fireRate;
-        this.pool.spawn(m.x, 0.7, m.z - 0.4, 0, -def.bulletSpeed, def.damage, def.pierce, def.bulletRange);
+        // Aim at a shared point ahead of the squad centre so shots converge.
+        const sx = m.x, sz = m.z - 0.4;
+        const dx = this.origin.x - sx;
+        const dz = this.origin.z - CONFIG.squad.convergeDistance - sz;
+        const len = Math.hypot(dx, dz) || 1;
+        const k = def.bulletSpeed / len;
+        this.pool.spawn(sx, 0.7, sz, dx * k, dz * k, def.damage, def.pierce, def.bulletRange);
       }
     }
   }
